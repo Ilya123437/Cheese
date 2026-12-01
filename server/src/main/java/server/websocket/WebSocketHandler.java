@@ -2,6 +2,8 @@ package server.websocket;
 
 import chess.ChessGame;
 import chess.ChessMove;
+import chess.ChessPosition;
+import chess.InvalidMoveException;
 import com.google.gson.Gson;
 import dataaccess.DataAccessException;
 import dataaccess.auth.AuthDAO;
@@ -128,12 +130,73 @@ public class WebSocketHandler {
 
         // validate that the user can make a move
         // because observers should npt be able to make moves
+        ChessGame.TeamColor playerTeamColor = null;
+        if (username.equals(gameData.whiteUsername())) {
+            playerTeamColor = ChessGame.TeamColor.WHITE;
+        } else if (username.equals(gameData.blackUsername())) {
+            playerTeamColor = ChessGame.TeamColor.BLACK;
+        }
+
+        if (playerTeamColor == null) {
+            sessions.sendToOne(ctx, new ErrorMessage("Error: observers can't make moves"));
+            return;
+        }
+
+        if (game.getTeamTurn() != playerTeamColor) {
+            sessions.sendToOne(ctx, new ErrorMessage("Error: it's not your turn"));
+            return;
+        }
 
         // make da move
+        try {
+            game.makeMove(move);
+        } catch (InvalidMoveException error) {
+            sessions.sendToOne(ctx, new ErrorMessage("Error: that's an invalid move"));
+            return;
+        }
 
         // check for check, checkmate, or stalemate
             // with checkmate or stalemate we end the game and send everyone a message
             // with check we just send a message that they're in check
+        ChessGame.TeamColor opponentTeamColor = game.getTeamTurn();
+        String opponentName = "";
+        if (opponentTeamColor == ChessGame.TeamColor.BLACK) {
+            opponentName = gameData.blackUsername();
+        } else {
+            opponentName = gameData.whiteUsername();
+        }
+
+        String message = "";
+        if (game.isInCheckmate(opponentTeamColor)) {
+            message = opponentName + " is in checkmate";
+        } else if (game.isInStalemate(opponentTeamColor)) {
+            message = "The game is in stalemate";
+        } else if (game.isInCheck(opponentTeamColor)) {
+            message = opponentName + " is in check";
+        }
+
+        // update the database with the new boardstate of the game
+        gameDAO.updateGame(gameID, new GameData(gameID, gameData.whiteUsername(), gameData.blackUsername(), gameData.gameName(), game));
+
+
+        // need to send the updated board to everyone
+        sessions.sendToMany(gameID, null, new LoadGameMessage(game));
+
+        // then send a message to the others what move was played
+        sessions.sendToMany(gameID, ctx, new NotificationMessage(moveToString(move.getStartPosition(), move.getEndPosition(), username)));
+
+        // and finally if the message string isn't empty then we need to send the message to everyone
+        if (!message.isEmpty()) {
+            sessions.sendToMany(gameID, null, new NotificationMessage(message));
+        }
+
+    }
+
+    private String moveToString(ChessPosition start, ChessPosition end, String username) {
+        String cols = "abcdefgh";
+        String startSquare = cols.charAt(start.getColumn() - 1) + "" + start.getRow();
+        String endSquare = cols.charAt(end.getColumn() - 1) + "" + end.getRow();
+        return username + " moved from " + startSquare + " to " + endSquare;
     }
 
     public void handleLeave() {
