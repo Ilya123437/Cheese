@@ -100,7 +100,26 @@ public class WebSocketHandler {
     }
 
     public void handleMakeMove() {
+        // get the gameID from the command
+        // get the move from the command
+        // get the gameData using the gameID
 
+        // check if the game is there
+            // if it's not, then send back an error and stop
+
+        // get the game from the gameData
+
+        // check to see if the game is finish and no more moves can be played
+            // if it is then throw an error and stop
+
+        // validate that the user can make a move
+        // because observers should npt be able to make moves
+
+        // make da move
+
+        // check for check, checkmate, or stalemate
+            // with checkmate or stalemate we end the game and send everyone a message
+            // with check we just send a message that they're in check
     }
 
     public void handleLeave() {
