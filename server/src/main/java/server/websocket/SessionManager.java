@@ -47,4 +47,24 @@ public class SessionManager {
         }
     }
 
+    public void removeFromAll(WsContext connection) {
+        // loop through all the games
+        for (Set<WsContext> connections : games.values()) {
+            WsContext connectionToRemove = null;
+            // loop through all the sessions in that game
+            for (WsContext conn : connections) {
+
+                // if it matches the connection given
+                if (conn.sessionId().equals(connection.sessionId())) {
+                    connectionToRemove = conn;
+                }
+            }
+            // then we delete it
+            if (connectionToRemove != null) {
+                connections.remove(connectionToRemove);
+            }
+        }
+
+    }
+
 }

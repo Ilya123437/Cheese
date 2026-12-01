@@ -1,13 +1,19 @@
 package server.websocket;
 
 import com.google.gson.Gson;
+import dataaccess.DataAccessException;
 import dataaccess.auth.AuthDAO;
 import dataaccess.game.GameDAO;
 import io.javalin.websocket.WsCloseContext;
 import io.javalin.websocket.WsConnectContext;
 import io.javalin.websocket.WsContext;
 import io.javalin.websocket.WsMessageContext;
+import model.AuthData;
+import model.GameData;
 import websocket.commands.UserGameCommand;
+import websocket.messages.ErrorMessage;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
 
 public class WebSocketHandler {
     private final SessionManager sessions = new SessionManager();
@@ -25,21 +31,71 @@ public class WebSocketHandler {
     }
 
     public void onMessage(WsMessageContext ctx) {
-        // get the command
-        // get the username or who it is
+        // need to handle a DataAccessException
+        try {
+            // get the command
+            UserGameCommand command = gson.fromJson(ctx.message(), UserGameCommand.class);
+            // get the username or who it is
+            String username = getUsername(command.getAuthToken());
 
-        // make a switch statement that handles all
-            // for the CONNECT command we run the connect code
-            // for the MAKE_MOVE command we run the make move code
-            // for the LEAVE command we run the leave function that removes the connection using the SessionManagers remove function
-            // for the RESIGN command we run the onResign function
+            // make a switch statement that handles all
+            switch (command.getCommandType()) {
+                // for the CONNECT command we run the connect code
+                case CONNECT -> handleConnect(ctx, command, username);
+
+                // for the MAKE_MOVE command we run the make move code
+                case MAKE_MOVE -> handleMakeMove();
+
+                // for the LEAVE command we run the leave function that removes the connection using the SessionManagers remove function
+                case LEAVE -> handleLeave();
+
+                // for the RESIGN command we run the onResign function
+                case RESIGN -> handleResign();
+            }
+        } catch (Exception error) {
+            sessions.sendToOne(ctx, new ErrorMessage(error.getMessage()));
+        }
+
+    }
+
+    // makes the onMessage function a little easier to read
+    private String getUsername(String authToken) throws DataAccessException {
+        AuthData auth = authDAO.getAuth(authToken);
+        if (auth == null) {
+            throw new DataAccessException("Error: Unauthorized");
+        }
+        return auth.username();
     }
 
     public void onClose(WsCloseContext ctx) {
-
+        sessions.removeFromAll(ctx);
     }
 
-    public void handleConnect () {
+    public void handleConnect (WsMessageContext ctx, UserGameCommand command, String username) throws DataAccessException {
+        // get the gameID from the command
+        GameData gameData = gameDAO.getGame(command.getGameID());
+
+        // check to see if it's there
+        if (gameData == null) {
+            sessions.sendToOne(ctx, new ErrorMessage("Error: couldn't find the game"));
+            return;
+        }
+
+        // add it to the sessions
+        sessions.add(command.getGameID(), ctx);
+
+        // send a message back saying it worked
+        sessions.sendToOne(ctx, new LoadGameMessage(gameData.game()));
+
+        // figure out what color they connected as
+        // send a notification to the rest that they joined as a specific color or if they're observing
+        if (username.equals(gameData.whiteUsername())) {
+            sessions.sendToMany(command.getGameID(), ctx, new NotificationMessage(username + " has joined the game as white"));
+        } else if (username.equals(gameData.blackUsername())) {
+            sessions.sendToMany(command.getGameID(), ctx, new NotificationMessage(username + " has joined the game as black"));
+        } else {
+            sessions.sendToMany(command.getGameID(), ctx, new NotificationMessage(username + " has joined the game as an observer"));
+        }
 
     }
 
