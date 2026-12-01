@@ -199,8 +199,35 @@ public class WebSocketHandler {
         return username + " moved from " + startSquare + " to " + endSquare;
     }
 
-    public void handleLeave() {
+    public void handleLeave(WsMessageContext ctx, UserGameCommand command, String username) throws DataAccessException {
+        // game the gameid from the command
+        // get the gamedata using the id
+        Integer gameID = command.getGameID();
+        GameData gameData = gameDAO.getGame(gameID);
 
+        // do the usual check to see if it exists
+        if (gameData == null) {
+            sessions.sendToOne(ctx, new ErrorMessage("Error: couldn't find the game"));
+            return;
+        }
+
+        // find out what color the username who called the leave function is
+        String whitePlayerName = gameData.whiteUsername();
+        String blackPlayerName = gameData.blackUsername();
+        if (username.equals(whitePlayerName)) {
+            whitePlayerName = null;
+        } else if (username.equals(blackPlayerName)) {
+            blackPlayerName = null;
+        }
+
+        // update the game with null for the person who left
+        gameDAO.updateGame(gameID, new GameData(gameID, whitePlayerName, blackPlayerName, gameData.gameName(), gameData.game()));
+
+        // remove their session from the game so they're no longer connected
+        sessions.remove(gameID, ctx);
+
+        // let everyone else know
+        sessions.sendToMany(gameID, ctx, new NotificationMessage(username + " has left the game."));
     }
 
     public void handleResign() {
