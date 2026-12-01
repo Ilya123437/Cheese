@@ -10,7 +10,6 @@ import dataaccess.auth.AuthDAO;
 import dataaccess.game.GameDAO;
 import io.javalin.websocket.WsCloseContext;
 import io.javalin.websocket.WsConnectContext;
-import io.javalin.websocket.WsContext;
 import io.javalin.websocket.WsMessageContext;
 import model.AuthData;
 import model.GameData;
@@ -49,13 +48,13 @@ public class WebSocketHandler {
                 case CONNECT -> handleConnect(ctx, command, username);
 
                 // for the MAKE_MOVE command we run the make move code
-                case MAKE_MOVE -> handleMakeMove(ctx, command, username); // need to fix this
+                case MAKE_MOVE -> handleMakeMove(ctx, (MakeMoveCommand) command, username);
 
                 // for the LEAVE command we run the leave function that removes the connection using the SessionManagers remove function
-                case LEAVE -> handleLeave();
+                case LEAVE -> handleLeave(ctx, command, username);
 
                 // for the RESIGN command we run the onResign function
-                case RESIGN -> handleResign();
+                case RESIGN -> handleResign(ctx, command, username);
             }
         } catch (Exception error) {
             sessions.sendToOne(ctx, new ErrorMessage(error.getMessage()));
@@ -230,8 +229,10 @@ public class WebSocketHandler {
         sessions.sendToMany(gameID, ctx, new NotificationMessage(username + " has left the game."));
     }
 
-    public void handleResign() {
-
+    public void handleResign(WsMessageContext ctx, UserGameCommand command, String username) {
+        // need to check and make sure the observer doesn't try to resign the game
+        // make sure that if the game is already over (one of the players is in checkmate) they can't resign again
+        // let everyone know that the person resigned
     }
 
 
