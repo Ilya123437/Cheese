@@ -1,5 +1,7 @@
 package server.websocket;
 
+import chess.ChessGame;
+import chess.ChessMove;
 import com.google.gson.Gson;
 import dataaccess.DataAccessException;
 import dataaccess.auth.AuthDAO;
@@ -10,6 +12,7 @@ import io.javalin.websocket.WsContext;
 import io.javalin.websocket.WsMessageContext;
 import model.AuthData;
 import model.GameData;
+import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
@@ -44,7 +47,7 @@ public class WebSocketHandler {
                 case CONNECT -> handleConnect(ctx, command, username);
 
                 // for the MAKE_MOVE command we run the make move code
-                case MAKE_MOVE -> handleMakeMove();
+                case MAKE_MOVE -> handleMakeMove(ctx, command, username); // need to fix this
 
                 // for the LEAVE command we run the leave function that removes the connection using the SessionManagers remove function
                 case LEAVE -> handleLeave();
@@ -99,18 +102,29 @@ public class WebSocketHandler {
 
     }
 
-    public void handleMakeMove() {
+    public void handleMakeMove(WsMessageContext ctx, MakeMoveCommand command, String username) throws DataAccessException {
         // get the gameID from the command
         // get the move from the command
         // get the gameData using the gameID
+        Integer gameID = command.getGameID();
+        ChessMove move = command.getMove();
+        GameData gameData = gameDAO.getGame(gameID);
 
         // check if the game is there
             // if it's not, then send back an error and stop
+        if (gameData.game() == null) {
+            sessions.sendToOne(ctx, new ErrorMessage("Error: couldn't find the game"));
+            return;
+        }
 
         // get the game from the gameData
+        ChessGame game = gameData.game();
 
         // check to see if the game is finish and no more moves can be played
             // if it is then throw an error and stop
+        if (game.isInCheckmate(game.getTeamTurn())) {
+            sessions.sendToOne(ctx, new ErrorMessage("Error: the game is over already"));
+        }
 
         // validate that the user can make a move
         // because observers should npt be able to make moves
