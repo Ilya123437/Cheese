@@ -5,6 +5,7 @@ import chess.ChessMove;
 import chess.ChessPosition;
 import chess.InvalidMoveException;
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import dataaccess.DataAccessException;
 import dataaccess.auth.AuthDAO;
 import dataaccess.game.GameDAO;
@@ -39,6 +40,12 @@ public class WebSocketHandler {
         try {
             // get the command
             UserGameCommand command = gson.fromJson(ctx.message(), UserGameCommand.class);
+
+            // I can't just type cast the MakeMove command, so I have to deserialize it here
+            if (command.getCommandType() == UserGameCommand.CommandType.MAKE_MOVE) {
+                command = gson.fromJson(ctx.message(), MakeMoveCommand.class);
+            }
+
             // get the username or who it is
             String username = getUsername(command.getAuthToken());
 
@@ -111,6 +118,10 @@ public class WebSocketHandler {
         ChessMove move = command.getMove();
         GameData gameData = gameDAO.getGame(gameID);
 
+        if (gameData == null) {
+            sessions.sendToOne(ctx, new ErrorMessage("Error: couldn't find the game"));
+            return;
+        }
         // check if the game is there
             // if it's not, then send back an error and stop
         if (gameData.game() == null) {
@@ -125,6 +136,7 @@ public class WebSocketHandler {
             // if it is then throw an error and stop
         if (game.isInCheckmate(game.getTeamTurn())) {
             sessions.sendToOne(ctx, new ErrorMessage("Error: the game is over already"));
+            return;
         }
 
         // validate that the user can make a move
