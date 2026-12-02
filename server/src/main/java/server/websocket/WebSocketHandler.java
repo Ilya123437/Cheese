@@ -66,7 +66,6 @@ public class WebSocketHandler {
         } catch (Exception error) {
             sessions.sendToOne(ctx, new ErrorMessage(error.getMessage()));
         }
-
     }
 
     // makes the onMessage function a little easier to read
@@ -107,7 +106,6 @@ public class WebSocketHandler {
         } else {
             sessions.sendToMany(command.getGameID(), ctx, new NotificationMessage(username + " has joined the game as an observer"));
         }
-
     }
 
     public void handleMakeMove(WsMessageContext ctx, MakeMoveCommand command, String username) throws DataAccessException {
@@ -134,7 +132,7 @@ public class WebSocketHandler {
 
         // check to see if the game is finish and no more moves can be played
             // if it is then throw an error and stop
-        if (game.isInCheckmate(game.getTeamTurn())) {
+        if (game.getIsGameOver()) {
             sessions.sendToOne(ctx, new ErrorMessage("Error: the game is over already"));
             return;
         }
@@ -180,15 +178,16 @@ public class WebSocketHandler {
         String message = "";
         if (game.isInCheckmate(opponentTeamColor)) {
             message = opponentName + " is in checkmate";
+            game.setGameOver(true);
         } else if (game.isInStalemate(opponentTeamColor)) {
             message = "The game is in stalemate";
+            game.setGameOver(true);
         } else if (game.isInCheck(opponentTeamColor)) {
             message = opponentName + " is in check";
         }
 
         // update the database with the new boardstate of the game
         gameDAO.updateGame(gameID, new GameData(gameID, gameData.whiteUsername(), gameData.blackUsername(), gameData.gameName(), game));
-
 
         // need to send the updated board to everyone
         sessions.sendToMany(gameID, null, new LoadGameMessage(game));
@@ -260,11 +259,13 @@ public class WebSocketHandler {
         }
 
         // make sure that if the game is already over (one of the players is in checkmate) they can't resign again
-        if (game.isInCheckmate(ChessGame.TeamColor.BLACK) || game.isInCheckmate(ChessGame.TeamColor.WHITE)) {
+        if (game.getIsGameOver()) {
             sessions.sendToOne(ctx, new ErrorMessage("Error: the game is already over so you can't resign"));
             return;
         }
 
+        game.setGameOver(true);
+        gameDAO.updateGame(gameID, new GameData(gameID, gameData.whiteUsername(), gameData.blackUsername(), gameData.gameName(), game));
         // let everyone know that the person resigned
         sessions.sendToMany(gameID, null, new NotificationMessage(username + " has resigned"));
     }

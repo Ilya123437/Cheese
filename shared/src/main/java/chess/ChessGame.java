@@ -12,11 +12,20 @@ public class ChessGame {
 
     TeamColor currentPlayerTurn;
     ChessBoard board;
+    boolean isGameOver = false;
 
     public ChessGame() {
         this.currentPlayerTurn = TeamColor.WHITE;
         this.board = new ChessBoard();
         this.board.resetBoard();
+    }
+
+    public boolean getIsGameOver() {
+        return isGameOver;
+    }
+
+    public void setGameOver(boolean gameOver) {
+        this.isGameOver = gameOver;
     }
 
     /**
