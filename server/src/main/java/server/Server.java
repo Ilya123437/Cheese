@@ -13,6 +13,7 @@ import handler.GameHandler;
 import handler.SessionHandler;
 import handler.UserHandler;
 import io.javalin.*;
+import server.websocket.WebSocketHandler;
 import service.ClearService;
 import service.GameService;
 import service.UserService;
@@ -52,6 +53,14 @@ public class Server {
         javalin.post("/game", gameHandler::createGame);
         javalin.put("/game", gameHandler::joinGame);
         javalin.delete("/db", clearHandler::clear);
+
+        WebSocketHandler wsHandler = new WebSocketHandler(authDAO, gameDAO);
+
+        javalin.ws("/ws", ws -> {
+           ws.onConnect(wsHandler::onConnect);
+           ws.onMessage(wsHandler::onMessage);
+           ws.onClose(wsHandler::onClose);
+        });
     }
 
     public int run(int desiredPort) {

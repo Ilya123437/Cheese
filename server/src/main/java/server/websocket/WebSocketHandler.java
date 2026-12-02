@@ -229,10 +229,32 @@ public class WebSocketHandler {
         sessions.sendToMany(gameID, ctx, new NotificationMessage(username + " has left the game."));
     }
 
-    public void handleResign(WsMessageContext ctx, UserGameCommand command, String username) {
+    public void handleResign(WsMessageContext ctx, UserGameCommand command, String username) throws DataAccessException{
+        // get my usual items and check if the game is there
+        Integer gameID = command.getGameID();
+        GameData gameData = gameDAO.getGame(gameID);
+
+        if (gameData == null) {
+            sessions.sendToOne(ctx, new ErrorMessage("Error: couldn't find the game"));
+            return;
+        }
+
+        ChessGame game = gameData.game();
+
         // need to check and make sure the observer doesn't try to resign the game
+        if (!(username.equals(gameData.whiteUsername()) || username.equals(gameData.blackUsername()))) {
+            sessions.sendToOne(ctx, new ErrorMessage("Error: observer can not resign the game"));
+            return;
+        }
+
         // make sure that if the game is already over (one of the players is in checkmate) they can't resign again
+        if (game.isInCheckmate(ChessGame.TeamColor.BLACK) || game.isInCheckmate(ChessGame.TeamColor.WHITE)) {
+            sessions.sendToOne(ctx, new ErrorMessage("Error: the game is already over so you can't resign"));
+            return;
+        }
+
         // let everyone know that the person resigned
+        sessions.sendToMany(gameID, null, new NotificationMessage(username + " has resigned"));
     }
 
 
