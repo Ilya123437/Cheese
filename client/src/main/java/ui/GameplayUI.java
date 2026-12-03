@@ -8,6 +8,7 @@ import client.ServerFacade;
 import model.AuthData;
 import model.GameData;
 import java.io.IOException;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Scanner;
@@ -69,7 +70,7 @@ public class GameplayUI {
     }
 
     public void redrawBoard() {
-        BoardPrinter.drawBoard(gameData.game().getBoard(), playerColor);
+        BoardPrinter.drawBoard(gameData.game().getBoard(), playerColor, new HashSet<>());
     }
 
     public void makeMove() throws Exception{
@@ -127,7 +128,17 @@ public class GameplayUI {
     }
 
     public void highlight() {
-        // this one gonna be hard too
+        // get teh piece to highlight
+
+        // validate that there's a real piece on at the position
+
+        // get its possible moves
+
+        // make a set to store the highlighted moves
+        // add the initial position
+        // add the rest of the moves using the validMoves function
+
+        // call the drawBoard function with the new set of highlighted moves
     }
 
     public void leave() throws Exception {

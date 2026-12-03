@@ -159,7 +159,7 @@ public class PostLoginUI {
                 try {
                     facade.joinGame(authData.authToken(), game.gameID(), color);
                     print("Successfully joined as " + color + "\n");
-                    BoardPrinter.drawBoard(game.game().getBoard(), color);
+                    BoardPrinter.drawBoard(game.game().getBoard(), color, new HashSet<>());
                     joined = true;
                 } catch (RuntimeException error) {
                     print("Could not join the game.");
@@ -196,7 +196,7 @@ public class PostLoginUI {
 
             if (selection >= 1 && selection <= games.size()) {
                 GameData game = findGame(selection);
-                BoardPrinter.drawBoard(game.game().getBoard(), ChessGame.TeamColor.WHITE);
+                BoardPrinter.drawBoard(game.game().getBoard(), ChessGame.TeamColor.WHITE, new HashSet<>());
                 return;
             } else {
                 print("Not on the list of games, try again\n");

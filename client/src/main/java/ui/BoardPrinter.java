@@ -4,6 +4,7 @@ import chess.ChessBoard;
 import chess.ChessGame;
 import chess.ChessPiece;
 import chess.ChessPosition;
+import java.util.Set;
 
 public class BoardPrinter {
     private static final String ORIGINAL = "\u001b[0m";
@@ -14,8 +15,10 @@ public class BoardPrinter {
     private static final String WHITE_PIECE_COLOR = "\u001b[38;5;196m";
     private static final String BLACK_PIECE_COLOR = "\u001b[38;5;21m";
     private static final String EMPTY = "\u2003";
+    private static final String HIGHLIGHT_LIGHT_SQUARE = "\u001b[48;5;114m";
+    private static final String HIGHLIGHT_DARK_SQUARE = "\u001b[48;5;28m";
 
-    public static void drawBoard(ChessBoard board, ChessGame.TeamColor perspective) {
+    public static void drawBoard(ChessBoard board, ChessGame.TeamColor perspective, Set<ChessPosition> highlightedSquares) {
         boolean whitePerspective = true;
         if (perspective == ChessGame.TeamColor.BLACK) {
             whitePerspective = false;
@@ -36,7 +39,7 @@ public class BoardPrinter {
                 } else {
                     col = 8 - j;
                 }
-                printSquare(board, row, col);
+                printSquare(board, row, col, highlightedSquares);
             }
             printRowNumber(row);
             System.out.println();
@@ -44,15 +47,22 @@ public class BoardPrinter {
         printLetters(whitePerspective);
     }
 
-    private static void printSquare(ChessBoard board, int row, int col) {
+    private static void printSquare(ChessBoard board, int row, int col, Set<ChessPosition> highlightedSquares) {
+        ChessPosition position = new ChessPosition(row, col);
         int total = row + col;
-
         if (total % 2 == 1) {
-            System.out.print(LIGHT_SQUARE);
+            if (highlightedSquares.contains(position)) {
+                System.out.println(HIGHLIGHT_LIGHT_SQUARE);
+            } else {
+                System.out.print(LIGHT_SQUARE);
+            }
         } else {
-            System.out.print(DARK_SQUARE);
+            if (highlightedSquares.contains(position)) {
+                System.out.println(HIGHLIGHT_DARK_SQUARE);
+            } else {
+                System.out.print(DARK_SQUARE);
+            }
         }
-
         ChessPiece piece = board.getPiece(new ChessPosition(row, col));
         if (piece == null) {
             System.out.print(" " + EMPTY + " ");
