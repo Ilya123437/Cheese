@@ -2,12 +2,14 @@ package ui;
 
 import chess.ChessGame;
 import chess.ChessMove;
+import chess.ChessPosition;
 import client.ServerFacade;
 import model.AuthData;
 import model.GameData;
 
 import java.io.IOException;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Scanner;
 
 public class GameplayUI {
@@ -71,7 +73,29 @@ public class GameplayUI {
     }
 
     public void makeMove() {
-        // this ones gonna be tough so imma work on it last
+        // take in a move from the user somehow
+        print("Enter where you want to move from (Ex. e2): ");
+        String start = scanner.nextLine();
+        print("Enter where you want to move to (Ex. e4): ");
+        String end = scanner.nextLine();
+
+        // validate that the user actually put a move in
+        if (Objects.equals(start, "") || Objects.equals(end, "")) {
+            print("You didn't enter either a start or end position");
+            return;
+        }
+
+        // turn the move into a ChessPosition class
+
+
+        // validate that the move is legal
+            // does the start position have a piece
+            // does the end position have a piece of the same color
+
+        // if the move is a promotion then we need to prompt the user for what piece they wanna promote to
+            // need to save that piece so we can pass it into the chessmove call
+
+
     }
 
     public void resign() throws IOException{
@@ -90,6 +114,10 @@ public class GameplayUI {
 
     public void leave() throws Exception {
         facade.leave(authData.authToken(), gameData.gameID());
+    }
+
+    public ChessPosition moveToChessPosition(String move) {
+
     }
 
 }
