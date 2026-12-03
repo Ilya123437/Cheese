@@ -2,11 +2,11 @@ package ui;
 
 import chess.ChessGame;
 import chess.ChessMove;
+import chess.ChessPiece;
 import chess.ChessPosition;
 import client.ServerFacade;
 import model.AuthData;
 import model.GameData;
-
 import java.io.IOException;
 import java.util.Locale;
 import java.util.Objects;
@@ -72,30 +72,48 @@ public class GameplayUI {
         BoardPrinter.drawBoard(gameData.game().getBoard(), playerColor);
     }
 
-    public void makeMove() {
+    public void makeMove() throws Exception{
         // take in a move from the user somehow
         print("Enter where you want to move from (Ex. e2): ");
-        String start = scanner.nextLine();
+        String userInputStart = scanner.nextLine();
         print("Enter where you want to move to (Ex. e4): ");
-        String end = scanner.nextLine();
+        String userInputEnd = scanner.nextLine();
 
         // validate that the user actually put a move in
-        if (Objects.equals(start, "") || Objects.equals(end, "")) {
+        if (Objects.equals(userInputStart, "") || Objects.equals(userInputEnd, "")) {
             print("You didn't enter either a start or end position");
             return;
         }
 
         // turn the move into a ChessPosition class
-
-
-        // validate that the move is legal
-            // does the start position have a piece
-            // does the end position have a piece of the same color
+        ChessPosition start = moveToChessPosition(userInputStart);
+        ChessPosition end = moveToChessPosition(userInputEnd);
+        if (start == null || end == null) {
+            print("\nThe positions you entered were not valid");
+            return;
+        }
 
         // if the move is a promotion then we need to prompt the user for what piece they wanna promote to
             // need to save that piece so we can pass it into the chessmove call
-
-
+        ChessPiece piece = gameData.game().getBoard().getPiece(start);
+        ChessPiece.PieceType promotionType = null;
+        if (piece != null && piece.getPieceType() == ChessPiece.PieceType.PAWN) {
+            if ((piece.getTeamColor() == ChessGame.TeamColor.BLACK && end.getRow() == 1) || (piece.getTeamColor() == ChessGame.TeamColor.WHITE && end.getRow() == 8)) {
+                print("What piece to promote to (queen, rook, bishop, knight): ");
+                String type = scanner.nextLine();
+                switch (type) {
+                    case "queen" -> promotionType = ChessPiece.PieceType.QUEEN;
+                    case "rook" -> promotionType = ChessPiece.PieceType.ROOK;
+                    case "bishop" -> promotionType = ChessPiece.PieceType.BISHOP;
+                    case "knight" -> promotionType = ChessPiece.PieceType.KNIGHT;
+                    default -> {
+                        print("Not a piece type, move cancelled\n");
+                        return;
+                    }
+                }
+            }
+        }
+        facade.makeMove(authData.authToken(), gameData.gameID(), new ChessMove(start, end, promotionType));
     }
 
     public void resign() throws IOException{
@@ -117,7 +135,20 @@ public class GameplayUI {
     }
 
     public ChessPosition moveToChessPosition(String move) {
-
+        String[] cols = {"a", "b", "c", "d", "e", "f", "g", "h"};
+        int col = 0;
+        int row = Character.getNumericValue(move.charAt(1));
+        for (int i = 1 ; i <= 8 ; i++) {
+            if (String.valueOf(move.charAt(0)).equals(cols[i])) {
+                col = i;
+            }
+        }
+        if (col == 0) {
+            return null;
+        } else if (row > 8 || row < 1) {
+            return null;
+        }
+        return new ChessPosition(row, col);
     }
 
 }
