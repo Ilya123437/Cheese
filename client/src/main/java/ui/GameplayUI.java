@@ -7,8 +7,14 @@ import chess.ChessPosition;
 import client.ServerFacade;
 import model.AuthData;
 import model.GameData;
+import websocket.messages.ServerMessage;
+import client.websocket.ServerMessageObserver;
 import java.io.IOException;
 import java.util.*;
+import websocket.messages.ErrorMessage;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
+import websocket.messages.ServerMessage;
 
 public class GameplayUI {
     private final ServerFacade facade;
@@ -16,6 +22,7 @@ public class GameplayUI {
     private final AuthData authData;
     private final Scanner scanner;
     private final ChessGame.TeamColor playerColor;
+    private ChessGame game;
 
     public GameplayUI(ServerFacade facade, AuthData authData, GameData gameData, Scanner scanner, ChessGame.TeamColor playerColor) {
         this.facade = facade;
@@ -23,6 +30,7 @@ public class GameplayUI {
         this.authData = authData;
         this.scanner = scanner;
         this.playerColor = playerColor;
+        this.game = gameData.game();
     }
 
     public void run() throws IOException, InterruptedException, Exception{
@@ -67,7 +75,7 @@ public class GameplayUI {
     }
 
     public void redrawBoard() {
-        BoardPrinter.drawBoard(gameData.game().getBoard(), playerColor, new HashSet<>());
+        BoardPrinter.drawBoard(game.getBoard(), playerColor, new HashSet<>());
     }
 
     public void makeMove() throws Exception{
@@ -93,7 +101,7 @@ public class GameplayUI {
 
         // if the move is a promotion then we need to prompt the user for what piece they wanna promote to
             // need to save that piece so we can pass it into the chessmove call
-        ChessPiece piece = gameData.game().getBoard().getPiece(start);
+        ChessPiece piece = game.getBoard().getPiece(start);
         ChessPiece.PieceType promotionType = null;
         if (piece != null && piece.getPieceType() == ChessPiece.PieceType.PAWN) {
             if ((piece.getTeamColor() == ChessGame.TeamColor.BLACK && end.getRow() == 1) || (piece.getTeamColor() == ChessGame.TeamColor.WHITE && end.getRow() == 8)) {
@@ -133,7 +141,6 @@ public class GameplayUI {
             return;
         }
 
-
         // validate that there's a real piece on at the position
         ChessPosition position = moveToChessPosition(scanner.nextLine());
 
@@ -149,13 +156,13 @@ public class GameplayUI {
         // add the initial position
         highlights.add(position);
         // add the rest of the moves using the validMoves function
-        Collection<ChessMove> moves = gameData.game().validMoves(position);
+        Collection<ChessMove> moves = game.validMoves(position);
         for (ChessMove move : moves) {
             highlights.add(move.getEndPosition());
         }
 
         // call the drawBoard function with the new set of highlighted moves
-        BoardPrinter.drawBoard(gameData.game().getBoard(), playerColor, highlights);
+        BoardPrinter.drawBoard(game.getBoard(), playerColor, highlights);
     }
 
     public void leave() throws Exception {
@@ -179,4 +186,18 @@ public class GameplayUI {
         return new ChessPosition(row, col);
     }
 
+    public void notify(ServerMessage message) {
+        // handle what to do when different messages are recieved
+        switch (message.getServerMessageType()) {
+            // if it's loadgame then we get the game from the message and call redrawboard
+            case LOAD_GAME -> {
+                this.game = ((LoadGameMessage) message).getGame();
+                redrawBoard();
+            }
+            // if it's notification then we get the message and print it out
+            case NOTIFICATION -> print(((NotificationMessage) message).getMessage());
+            // if it's an errormessage then we do the same
+            case ERROR -> print(((ErrorMessage) message).getErrorMessage());
+        }
+    }
 }
