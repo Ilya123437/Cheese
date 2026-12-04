@@ -8,10 +8,7 @@ import client.ServerFacade;
 import model.AuthData;
 import model.GameData;
 import java.io.IOException;
-import java.util.HashSet;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.Scanner;
+import java.util.*;
 
 public class GameplayUI {
     private final ServerFacade facade;
@@ -129,16 +126,36 @@ public class GameplayUI {
 
     public void highlight() {
         // get teh piece to highlight
+        print("Enter piece to highlight (Ex. e5): ");
+        String pos = scanner.nextLine();
+        if (pos.isEmpty()) {
+            print("You didn't enter a piece");
+            return;
+        }
+
 
         // validate that there's a real piece on at the position
+        ChessPosition position = moveToChessPosition(scanner.nextLine());
+
+        if (position == null) {
+            print("That is not a valid square or there's not a piece on that position");
+            return;
+        }
 
         // get its possible moves
-
         // make a set to store the highlighted moves
+        Set<ChessPosition> highlights = new HashSet<>();
+
         // add the initial position
+        highlights.add(position);
         // add the rest of the moves using the validMoves function
+        Collection<ChessMove> moves = gameData.game().validMoves(position);
+        for (ChessMove move : moves) {
+            highlights.add(move.getEndPosition());
+        }
 
         // call the drawBoard function with the new set of highlighted moves
+        BoardPrinter.drawBoard(gameData.game().getBoard(), playerColor, highlights);
     }
 
     public void leave() throws Exception {
