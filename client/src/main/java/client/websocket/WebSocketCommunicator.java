@@ -1,6 +1,7 @@
 package client.websocket;
 
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import jakarta.websocket.*;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
@@ -12,10 +13,10 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 
-public class WebSocketCommunicator extends Endpoint implements MessageHandler {
+public class WebSocketCommunicator extends Endpoint{
     private final Session session;
     private final ServerMessageObserver messageHandler;
-    private final Gson gson = new Gson();
+    private final Gson gson = new GsonBuilder().enableComplexMapKeySerialization().create();
 
     public WebSocketCommunicator(String url, ServerMessageObserver messageHandler) throws URISyntaxException, DeploymentException, IOException {
         this.messageHandler = messageHandler;
@@ -24,14 +25,19 @@ public class WebSocketCommunicator extends Endpoint implements MessageHandler {
         WebSocketContainer container = ContainerProvider.getWebSocketContainer();
         this.session = container.connectToServer(this, uri);
 
-        this.session.addMessageHandler(this);
+        this.session.addMessageHandler(String.class, new MessageHandler.Whole<String>() {
+            @Override
+            public void onMessage(String json) {
+                handleMessage(json);
+            }
+        });
     }
 
     @Override
     public void onOpen(Session session, EndpointConfig endpointConfig) {
     }
 
-    public void onMessage(String json) {
+    public void handleMessage(String json) {
         // need to get the command and see what type it is
         ServerMessage message = gson.fromJson(json, ServerMessage.class);
         ServerMessage.ServerMessageType type = message.getServerMessageType();

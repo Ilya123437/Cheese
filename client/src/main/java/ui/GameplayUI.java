@@ -5,24 +5,23 @@ import chess.ChessMove;
 import chess.ChessPiece;
 import chess.ChessPosition;
 import client.ServerFacade;
+import client.websocket.ServerMessageObserver;
 import model.AuthData;
 import model.GameData;
 import websocket.messages.ServerMessage;
-import client.websocket.ServerMessageObserver;
 import java.io.IOException;
 import java.util.*;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
-import websocket.messages.ServerMessage;
 
-public class GameplayUI {
+public class GameplayUI implements ServerMessageObserver{
     private final ServerFacade facade;
     private final GameData gameData;
     private final AuthData authData;
     private final Scanner scanner;
     private final ChessGame.TeamColor playerColor;
-    private ChessGame game;
+    private volatile ChessGame game;
 
     public GameplayUI(ServerFacade facade, AuthData authData, GameData gameData, Scanner scanner, ChessGame.TeamColor playerColor) {
         this.facade = facade;
@@ -31,20 +30,28 @@ public class GameplayUI {
         this.scanner = scanner;
         this.playerColor = playerColor;
         this.game = gameData.game();
+
     }
 
     public void run() throws IOException, InterruptedException, Exception{
         boolean leftTheGame = false;
+        try {
+            facade.connect(authData.authToken(), gameData.gameID(), this);
+        } catch (Exception error) {
+            print("Exception caught from the connect command" + error);
+            return;
+        }
+
         String commands =
-                        "- help\n" +
+                        "\n- help\n" +
                         "- redraw\n" +
                         "- move\n" +
                         "- resign\n" +
                         "- highlight\n" +
                         "- leave\n";
+        print(commands);
         while (!leftTheGame) {
             print("\nYou are now playing. Choose from one of the commands." );
-            print(commands);
             print(">>> ");
             String input = this.scanner.nextLine();
             try {
@@ -57,15 +64,13 @@ public class GameplayUI {
                     case "leave" -> {
                         leave();
                         leftTheGame = true;
-                        PreLoginUI preLoginUI = new PreLoginUI();
-                        preLoginUI.run();
                     }
                     default -> print("Invalid command");
                 }
             } catch (IOException | InterruptedException error) {
                 print("A problem occurred with the server try again\n");
             } catch (RuntimeException error) {
-                print("Something went wrong try again\n");
+                print("Something went wrong try again: RunTimeException from GameplayUI\n" + error);
             }
         }
     }
@@ -75,7 +80,8 @@ public class GameplayUI {
     }
 
     public void redrawBoard() {
-        BoardPrinter.drawBoard(game.getBoard(), playerColor, new HashSet<>());
+        print("\n");
+        BoardPrinter.drawBoard(this.game.getBoard(), playerColor, new HashSet<>());
     }
 
     public void makeMove() throws Exception{
@@ -133,7 +139,7 @@ public class GameplayUI {
     }
 
     public void highlight() {
-        // get teh piece to highlight
+        // get the piece to highlight
         print("Enter piece to highlight (Ex. e5): ");
         String pos = scanner.nextLine();
         if (pos.isEmpty()) {
@@ -142,7 +148,7 @@ public class GameplayUI {
         }
 
         // validate that there's a real piece on at the position
-        ChessPosition position = moveToChessPosition(scanner.nextLine());
+        ChessPosition position = moveToChessPosition(pos);
 
         if (position == null) {
             print("That is not a valid square or there's not a piece on that position");
@@ -170,17 +176,11 @@ public class GameplayUI {
     }
 
     public ChessPosition moveToChessPosition(String move) {
-        String[] cols = {"a", "b", "c", "d", "e", "f", "g", "h"};
-        int col = 0;
+        String cols = "abcdefgh";
+        int col = cols.indexOf(move.charAt(0)) + 1;
         int row = Character.getNumericValue(move.charAt(1));
-        for (int i = 1 ; i <= 8 ; i++) {
-            if (String.valueOf(move.charAt(0)).equals(cols[i])) {
-                col = i;
-            }
-        }
-        if (col == 0) {
-            return null;
-        } else if (row > 8 || row < 1) {
+
+        if (col == 0 || row > 8 || row < 1) {
             return null;
         }
         return new ChessPosition(row, col);
@@ -195,9 +195,10 @@ public class GameplayUI {
                 redrawBoard();
             }
             // if it's notification then we get the message and print it out
-            case NOTIFICATION -> print(((NotificationMessage) message).getMessage());
+            case NOTIFICATION -> print("\n" + ((NotificationMessage) message).getMessage() + "\n");
             // if it's an errormessage then we do the same
-            case ERROR -> print(((ErrorMessage) message).getErrorMessage());
+            case ERROR -> print("\n" + ((ErrorMessage) message).getErrorMessage() + "\n");
         }
+        print(">>> ");
     }
 }

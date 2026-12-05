@@ -52,13 +52,13 @@ public class BoardPrinter {
         int total = row + col;
         if (total % 2 == 1) {
             if (highlightedSquares.contains(position)) {
-                System.out.println(HIGHLIGHT_LIGHT_SQUARE);
+                System.out.print(HIGHLIGHT_LIGHT_SQUARE);
             } else {
                 System.out.print(LIGHT_SQUARE);
             }
         } else {
             if (highlightedSquares.contains(position)) {
-                System.out.println(HIGHLIGHT_DARK_SQUARE);
+                System.out.print(HIGHLIGHT_DARK_SQUARE);
             } else {
                 System.out.print(DARK_SQUARE);
             }

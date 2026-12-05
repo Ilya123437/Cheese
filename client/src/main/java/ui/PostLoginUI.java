@@ -25,7 +25,7 @@ public class PostLoginUI {
         }
     }
 
-    public void run() throws IOException, InterruptedException{
+    public void run() throws IOException, InterruptedException, Exception{
         boolean loggedOut = false;
         String commands =
                 "- help\n" +
@@ -57,9 +57,8 @@ public class PostLoginUI {
             } catch (IOException | InterruptedException error) {
                 print("A problem occurred with the server try again\n");
             } catch (RuntimeException error) {
-                print("Something went wrong try again\n");
+                print("Something went wrong try again: RuntimeError from PostLoginUI\n" + error);
             }
-
         }
     }
 
@@ -99,7 +98,7 @@ public class PostLoginUI {
         }
     }
 
-    public void joinGame() throws IOException, InterruptedException {
+    public void joinGame() throws IOException, InterruptedException, Exception {
         boolean joined = false;
         this.games = facade.listGames(authData.authToken());
         if (games.isEmpty()) {
@@ -159,10 +158,12 @@ public class PostLoginUI {
                 try {
                     facade.joinGame(authData.authToken(), game.gameID(), color);
                     print("Successfully joined as " + color + "\n");
-                    BoardPrinter.drawBoard(game.game().getBoard(), color, new HashSet<>());
                     joined = true;
                 } catch (RuntimeException error) {
                     print("Could not join the game.");
+                }
+                if (joined) {
+                    new GameplayUI(facade, authData, new GameData(game.gameID(), game.whiteUsername(), game.blackUsername(), game.gameName(), game.game()), scanner, color).run();
                 }
             } else {
                 print("Not on the list of games, try again");
@@ -170,7 +171,7 @@ public class PostLoginUI {
         }
     }
 
-    public void observeGame() throws IOException, InterruptedException{
+    public void observeGame() throws IOException, InterruptedException, Exception{
         this.games = facade.listGames(authData.authToken());
         if (games.isEmpty()) {
             print("No games available to observe\n");
@@ -197,12 +198,12 @@ public class PostLoginUI {
             if (selection >= 1 && selection <= games.size()) {
                 GameData game = findGame(selection);
                 BoardPrinter.drawBoard(game.game().getBoard(), ChessGame.TeamColor.WHITE, new HashSet<>());
+                new GameplayUI(facade, authData, new GameData(game.gameID(), game.whiteUsername(), game.blackUsername(), game.gameName(), game.game()), scanner, ChessGame.TeamColor.WHITE).run();
                 return;
             } else {
                 print("Not on the list of games, try again\n");
             }
         }
-
     }
 
     public void print(String thingToPrint) {

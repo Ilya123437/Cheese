@@ -3,6 +3,8 @@ package ui;
 import client.exceptions.AlreadyTakenException;
 import client.exceptions.InvalidCredentialsException;
 import client.ServerFacade;
+import dataaccess.game.GameDAO;
+import dataaccess.sql.MySqlGameDAO;
 import model.AuthData;
 
 import java.io.IOException;
@@ -21,7 +23,7 @@ public class PreLoginUI {
         this.facade = new ServerFacade(8080);
     }
 
-    public void run() throws IOException, InterruptedException {
+    public void run() throws IOException, InterruptedException, Exception{
         boolean running = true;
         String commands = "Commands:\n" +
                 "- help\n" +
@@ -42,7 +44,7 @@ public class PreLoginUI {
         }
     }
 
-    public void register() throws IOException, InterruptedException {
+    public void register() throws IOException, InterruptedException , Exception{
         boolean registered = false;
         boolean back = false;
 
@@ -76,7 +78,7 @@ public class PreLoginUI {
         }
     }
 
-    public void login() throws IOException, InterruptedException {
+    public void login() throws IOException, InterruptedException, Exception{
         boolean loggedIn = false;
         boolean back = false;
 

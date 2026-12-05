@@ -37,6 +37,16 @@ public class Server {
         AuthDAO authDAO = new MySqlAuthDAO();
         GameDAO gameDAO = new MySqlGameDAO();
 
+        // for testing purposes
+        //try {
+        //    userDAO.clear();
+        //    authDAO.clear();
+        //    gameDAO.clear();
+        //} catch (DataAccessException error) {
+        //    System.out.println("Ts da eror: " + error);
+        //}
+
+
         UserService userService = new UserService(userDAO, authDAO);
         GameService gameService = new GameService(authDAO, gameDAO);
         ClearService clearService = new ClearService(userDAO, authDAO, gameDAO);

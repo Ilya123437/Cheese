@@ -1,6 +1,7 @@
 package server.websocket;
 
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import io.javalin.websocket.WsContext;
 import websocket.messages.ServerMessage;
 import java.util.Map;
@@ -9,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class SessionManager {
     private final Map<Integer, Set<WsContext>> games = new ConcurrentHashMap<>();
-    private final Gson gson = new Gson();
+    private final Gson gson = new GsonBuilder().enableComplexMapKeySerialization().create();
 
     public void add(Integer gameID, WsContext connection) {
         if (games.get(gameID) == null) {

@@ -183,9 +183,9 @@ public class ServerFacade {
     }
 
     // additional functions for when you're in a game
-    public void connect(String url, String authToken, Integer gameID, ServerMessageObserver messageHandler) throws DeploymentException, IOException, URISyntaxException {
+    public void connect(String authToken, Integer gameID, ServerMessageObserver messageHandler) throws DeploymentException, IOException, URISyntaxException {
         // need to use the authToken and the gameID to send a command using the WebSocketCommunicator
-        communicator = new WebSocketCommunicator(url, messageHandler);
+        communicator = new WebSocketCommunicator("localhost:" + port, messageHandler);
         UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authToken, gameID);
         communicator.send(command);
     }
